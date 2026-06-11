@@ -1,0 +1,39 @@
+{
+  "name": "organ-fire-window-evaluator",
+  "description": "Pure decide(state, context) organ: validates a cloud-fire-report's metadata_json against the canonical fire-window data contract (13 leaf predicates).",
+  "source": {
+    "repo": "discovery-engine",
+    "modules": [
+      "app/services/fire_window_predicates.py",
+      "app/services/fire_window_evaluator.py"
+    ]
+  },
+  "ports": {
+    "in": {
+      "state.meta": "dict|null — the cloud_fire_report metadata_json blob",
+      "state.max_seconds": "float (optional, default 14400) — fire-window budget",
+      "state.known_exit_reasons": "list[str] (optional) — accepted exit_reason vocabulary"
+    },
+    "out": {
+      "output.all_valid": "bool — every leaf predicate passed",
+      "output.violations": "list[str] — ordered names of failed predicates",
+      "output.violations_count": "int",
+      "output.evaluation": "dict[str,bool] — full predicate-name -> passed map",
+      "self_metric.confidence": "float — 1.0 if meta is a dict, else 0.0",
+      "self_metric.decision_path": "all_valid | violations | error_fallback"
+    }
+  },
+  "_checked": {
+    "corpus_checked": "2026-06-11",
+    "oss_checked": "2026-06-11"
+  },
+  "_audit": {
+    "date": "2026-06-11",
+    "corpus_verdict": "DUPLICATE",
+    "corpus_ref": "Data-Flow-Advisory/organ-fire-window-predicates",
+    "corpus_rationale": "organ-fire-window-predicates (private, created 2026-06-10T20:58Z, ~4h before this repo) extracts the SAME fire-window validation with the SAME 13 leaf predicate names from the SAME discovery-engine source. This evaluator is the strict SUPERSET: it additionally carries the Tier-2 policy from fire_window_evaluator.py (KNOWN_EXIT_REASONS, the exit_reason_is_known predicate, default 4h budget, summary derivation) and is public. Recommend consolidating on this evaluator and deprecating/archiving the predicates organ. I/O envelopes differ cosmetically only (meta vs fire_metadata; all_valid vs is_valid).",
+    "oss_verdict": "KEEP",
+    "oss_ref": "jsonschema (MIT), pydantic (MIT), cerberus, voluptuous",
+    "oss_rationale": "No off-the-shelf library supersedes this domain-specific validator. Generic JSON validators cover field-shape checks but cannot natively express the cross-field invariants (fire_duration_is_positive = end>start; items_completion_accounting_consistent = completed+failed<=claimed; fire_utilization_in_valid_range) without custom keywords / model-validators. Adopting one would add a third-party dependency (breaking the deliberate stdlib-only, Python 3.7+ purity contract), still require ~the same custom code for the cross-field rules, and lose the load-bearing 'failed predicate name IS the diagnosis' property the orchestrator's compare layer relies on."
+  }
+}
